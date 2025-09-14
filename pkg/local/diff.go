@@ -195,6 +195,10 @@ func Undo(c Changes) Changes {
 // does not take into consideration the directory hierarchy. Instead, object paths include the entire path relative to the root and as a result
 // the directory or "path separator" is also taken into account when providing the listing in a lexicographical order.
 func WalkS3(root string, callbackFunc func(p string, info fs.FileInfo, err error) error) error {
+	return WalkS3WithIgnore(root, callbackFunc, nil)
+}
+
+func WalkS3WithIgnore(root string, callbackFunc func(p string, info fs.FileInfo, err error) error, ignoreChecker *IgnoreChecker) error {
 	var stringHeap StringHeap
 	dirsInfo := make(map[string]os.FileInfo)
 
@@ -207,11 +211,20 @@ func WalkS3(root string, callbackFunc func(p string, info fs.FileInfo, err error
 		}
 
 		if info.IsDir() {
+			// Check if directory should be ignored before adding to heap
+			if ignoreChecker != nil && ignoreChecker.ShouldIgnore(p) {
+				return filepath.SkipDir
+			}
 			// Save encountered directories in a min heap and compare them with the first appearance of a file in that level
 			dir := p + path.Separator
 			dirsInfo[dir] = info        // save dir info for processing it later
 			heap.Push(&stringHeap, dir) // add path separator to dir name and sort it later
 			return filepath.SkipDir
+		}
+
+		// Check if file should be ignored
+		if ignoreChecker != nil && ignoreChecker.ShouldIgnore(p) {
+			return nil
 		}
 
 		for stringHeap.Len() > 0 {
@@ -230,7 +243,7 @@ func WalkS3(root string, callbackFunc func(p string, info fs.FileInfo, err error
 				return err
 			}
 
-			if err := WalkS3(dir, callbackFunc); err != nil {
+			if err := WalkS3WithIgnore(dir, callbackFunc, ignoreChecker); err != nil {
 				return err
 			}
 		}
@@ -269,11 +282,21 @@ func DiffLocalWithHead(left <-chan apigen.ObjectStats, rightPath string, cfg Con
 	// left should be the base commit
 	changes := make([]*Change, 0)
 
+	// Create ignore checker if enabled
+	var ignoreChecker *IgnoreChecker
+	if cfg.Ignore.Enabled {
+		var err error
+		ignoreChecker, err = NewIgnoreChecker(rightPath, cfg.Ignore)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	var (
 		currentRemoteFile apigen.ObjectStats
 		hasMore           bool
 	)
-	err := WalkS3(rightPath, func(p string, info fs.FileInfo, err error) error {
+	err := WalkS3WithIgnore(rightPath, func(p string, info fs.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
@@ -318,7 +341,7 @@ func DiffLocalWithHead(left <-chan apigen.ObjectStats, rightPath string, cfg Con
 			}
 		}
 		return nil
-	})
+	}, ignoreChecker)
 	if err != nil {
 		return nil, err
 	}

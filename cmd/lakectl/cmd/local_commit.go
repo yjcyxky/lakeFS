@@ -113,7 +113,8 @@ var localCommitCmd = &cobra.Command{
 
 		// Diff local with current head
 		baseRemote := remote.WithRef(idx.AtHead)
-		changes := localDiff(cmd.Context(), client, baseRemote, idx.LocalPath())
+		ignoreConfig := getIgnoreConfig(cmd)
+		changes := localDiffWithIgnore(cmd.Context(), client, baseRemote, idx.LocalPath(), ignoreConfig)
 
 		branchCommit := resp.JSON200.CommitId
 		if branchCommit != idx.AtHead { // check for changes and conflicts with new head
@@ -235,5 +236,6 @@ func init() {
 	withForceFlag(localCommitCmd, "Commit changes even if remote branch includes uncommitted changes external to the synced path")
 	withCommitFlags(localCommitCmd, false)
 	withSyncFlags(localCommitCmd)
+	withIgnoreFlags(localCommitCmd)
 	localCmd.AddCommand(localCommitCmd)
 }

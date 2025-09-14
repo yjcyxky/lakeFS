@@ -87,11 +87,25 @@ func ReadIndex(path string) (*Index, error) {
 
 // FindIndices searches the specified root directory for index files, returning their relative directory paths while skipping hidden folders.
 func FindIndices(root string) ([]string, error) {
+	return FindIndicesWithIgnore(root, nil)
+}
+
+// FindIndicesWithIgnore searches for index files with optional ignore checking
+func FindIndicesWithIgnore(root string, ignoreChecker *IgnoreChecker) ([]string, error) {
 	locs := make([]string, 0)
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
+		
+		// Check if path should be ignored
+		if ignoreChecker != nil && ignoreChecker.ShouldIgnore(path) {
+			if d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		
 		// don't traverse hidden folders like '.git', etc.
 		if d.IsDir() && strings.HasPrefix(d.Name(), ".") {
 			return filepath.SkipDir

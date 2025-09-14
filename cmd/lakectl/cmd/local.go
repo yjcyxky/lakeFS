@@ -23,8 +23,12 @@ const (
 	localDefaultMinArgs = 0
 	localDefaultMaxArgs = 1
 
-	localGitIgnoreFlagName = "gitignore"
-	localForceFlagName     = "force"
+	localGitIgnoreFlagName      = "gitignore"
+	localForceFlagName          = "force"
+	localIgnoreFlagName         = "ignore"
+	localNoIgnoreFlagName       = "no-ignore"
+	localIgnoreFileFlagName     = "ignore-file"
+	localIgnorePatternsFlagName = "ignore-patterns"
 
 	commitOperation   LocalOperation = "commit"
 	pullOperation     LocalOperation = "pull"
@@ -59,7 +63,37 @@ func withForceFlag(cmd *cobra.Command, usage string) {
 	cmd.Flags().Bool(localForceFlagName, false, usage)
 }
 
+func withIgnoreFlags(cmd *cobra.Command) {
+	cmd.Flags().Bool(localIgnoreFlagName, true, "Enable ignore functionality (default: true)")
+	cmd.Flags().Bool(localNoIgnoreFlagName, false, "Disable ignore functionality")
+	cmd.Flags().String(localIgnoreFileFlagName, "", "Path to custom ignore file")
+	cmd.Flags().StringSlice(localIgnorePatternsFlagName, []string{}, "Additional ignore patterns")
+}
+
+func getIgnoreConfig(cmd *cobra.Command) local.IgnoreConfig {
+	ignoreEnabled := Must(cmd.Flags().GetBool(localIgnoreFlagName))
+	noIgnore := Must(cmd.Flags().GetBool(localNoIgnoreFlagName))
+	ignoreFile := Must(cmd.Flags().GetString(localIgnoreFileFlagName))
+	ignorePatterns := Must(cmd.Flags().GetStringSlice(localIgnorePatternsFlagName))
+
+	// --no-ignore takes precedence over --ignore
+	if noIgnore {
+		ignoreEnabled = false
+	}
+
+	return local.IgnoreConfig{
+		Enabled:           ignoreEnabled,
+		IgnoreFile:        ignoreFile,
+		FallbackGitignore: true, // Always allow fallback to .gitignore
+		ExtraPatterns:     ignorePatterns,
+	}
+}
+
 func localDiff(ctx context.Context, client apigen.ClientWithResponsesInterface, remote *uri.URI, path string) local.Changes {
+	return localDiffWithIgnore(ctx, client, remote, path, local.IgnoreConfig{Enabled: false})
+}
+
+func localDiffWithIgnore(ctx context.Context, client apigen.ClientWithResponsesInterface, remote *uri.URI, path string, ignoreConfig local.IgnoreConfig) local.Changes {
 	fmt.Printf("\ndiff 'local://%s' <--> '%s'...\n", path, remote)
 	currentRemoteState := make(chan apigen.ObjectStats, maxDiffPageSize)
 	includePOSIXPermissions := cfg.Experimental.Local.POSIXPerm.Enabled
@@ -74,6 +108,7 @@ func localDiff(ctx context.Context, client apigen.ClientWithResponsesInterface, 
 		IncludeUID:          cfg.Experimental.Local.POSIXPerm.IncludeUID,
 		IncludeGID:          cfg.Experimental.Local.POSIXPerm.IncludeGID,
 		SymlinkSupport:      cfg.Local.SymlinkSupport,
+		Ignore:              ignoreConfig,
 	})
 	if err != nil {
 		DieErr(err)

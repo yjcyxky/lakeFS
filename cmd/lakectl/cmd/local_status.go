@@ -41,7 +41,8 @@ var localStatusCmd = &cobra.Command{
 
 		remoteBase := remote.WithRef(idx.AtHead)
 		client := getClient()
-		c := localDiff(cmd.Context(), client, remoteBase, idx.LocalPath())
+		ignoreConfig := getIgnoreConfig(cmd)
+		c := localDiffWithIgnore(cmd.Context(), client, remoteBase, idx.LocalPath(), ignoreConfig)
 
 		// compare both
 		if !localOnly {
@@ -52,12 +53,32 @@ var localStatusCmd = &cobra.Command{
 				return diff.StreamRepositoryDiffs(cmd.Context(), client, remoteBase, remote, swag.StringValue(remoteBase.Path), d, false)
 			})
 
+			// Create ignore checker for filtering remote changes
+			var ignoreChecker *local.IgnoreChecker
+			if ignoreConfig.Enabled {
+				var err error
+				ignoreChecker, err = local.NewIgnoreChecker(idx.LocalPath(), ignoreConfig)
+				if err != nil {
+					DieErr(err)
+				}
+			}
+
 			var changes local.Changes
 			wg.Go(func() error {
 				for dif := range d {
+					path := strings.TrimPrefix(dif.Path, remoteBase.GetPath())
+					
+					// Apply ignore filter to remote changes
+					if ignoreChecker != nil {
+						fullPath := filepath.Join(idx.LocalPath(), path)
+						if ignoreChecker.ShouldIgnore(fullPath) {
+							continue // Skip ignored files
+						}
+					}
+					
 					changes = append(changes, &local.Change{
 						Source: local.ChangeSourceRemote,
-						Path:   strings.TrimPrefix(dif.Path, remoteBase.GetPath()),
+						Path:   path,
 						Type:   local.ChangeTypeFromString(dif.Type),
 					})
 				}
@@ -89,11 +110,49 @@ var localStatusCmd = &cobra.Command{
 			t.AppendRow(r)
 		}
 		fmt.Printf("\n%s\n\n", t.Render())
+		
+		// Show ignored files if requested
+		showIgnored := Must(cmd.Flags().GetBool("show-ignored"))
+		if showIgnored && ignoreConfig.Enabled {
+			ignoreChecker, err := local.NewIgnoreChecker(idx.LocalPath(), ignoreConfig)
+			if err != nil {
+				DieErr(err)
+			}
+			
+			ignoredFiles, err := ignoreChecker.FindIgnoredFiles(idx.LocalPath())
+			if err != nil {
+				DieErr(err)
+			}
+			
+			if len(ignoredFiles) > 0 {
+				fmt.Printf("Ignored files:\n")
+				ignoredTable := table.NewWriter()
+				ignoredTable.SetStyle(table.StyleLight)
+				ignoredTable.AppendHeader(table.Row{"type", "path", "pattern"})
+				
+				for _, ignored := range ignoredFiles {
+					fileType := "file"
+					if ignored.IsDir {
+						fileType = "dir"
+					}
+					pattern := ignored.Pattern
+					if pattern == "" {
+						pattern = "(combined patterns)"
+					}
+					ignoredTable.AppendRow(table.Row{fileType, ignored.Path, pattern})
+				}
+				fmt.Printf("%s\n\n", ignoredTable.Render())
+			} else {
+				fmt.Printf("No files are being ignored.\n\n")
+			}
+		}
 	},
 }
 
 //nolint:gochecknoinits
 func init() {
 	localStatusCmd.Flags().BoolP("local", "l", false, "Don't compare against remote changes")
+	localStatusCmd.Flags().Bool("show-ignored", false, "Show files that would be ignored")
+	withIgnoreFlags(localStatusCmd)
 	localCmd.AddCommand(localStatusCmd)
 }

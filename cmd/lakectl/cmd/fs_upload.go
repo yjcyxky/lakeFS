@@ -45,7 +45,8 @@ var fsUploadCmd = &cobra.Command{
 		if !strings.HasSuffix(source, string(filepath.Separator)) {
 			source += string(filepath.Separator)
 		}
-		changes := localDiff(ctx, client, pathURI, source)
+		ignoreConfig := getIgnoreConfig(cmd)
+		changes := localDiffWithIgnore(ctx, client, pathURI, source, ignoreConfig)
 		// sync changes
 		c := make(chan *local.Change, filesChanSize)
 		go func() {
@@ -112,6 +113,7 @@ func init() {
 	fsUploadCmd.Flags().StringP("content-type", "", "", "MIME type of contents")
 	withRecursiveFlag(fsUploadCmd, "recursively copy all files under local source")
 	withSyncFlags(fsUploadCmd)
+	withIgnoreFlags(fsUploadCmd)
 
 	fsCmd.AddCommand(fsUploadCmd)
 }

@@ -1747,13 +1747,17 @@ lakectl fs upload <path URI> [flags]
 <h4>Options</h4>
 
 ```
-      --content-type string   MIME type of contents
-  -h, --help                  help for upload
-      --no-progress           Disable progress bar animation for IO operations
-  -p, --parallelism int       Max concurrent operations to perform (default 25)
-      --pre-sign              Use pre-signed URLs when downloading/uploading data (recommended) (default true)
-  -r, --recursive             recursively copy all files under local source
-  -s, --source string         local file to upload, or "-" for stdin
+      --content-type string       MIME type of contents
+  -h, --help                      help for upload
+      --ignore                    Enable ignore functionality (default: true) (default true)
+      --ignore-file string        Path to custom ignore file
+      --ignore-patterns strings   Additional ignore patterns
+      --no-ignore                 Disable ignore functionality
+      --no-progress               Disable progress bar animation for IO operations
+  -p, --parallelism int           Max concurrent operations to perform (default 25)
+      --pre-sign                  Use pre-signed URLs when downloading/uploading data (recommended) (default true)
+  -r, --recursive                 recursively copy all files under local source
+  -s, --source string             local file to upload, or "-" for stdin
 ```
 
 
@@ -2063,14 +2067,18 @@ lakectl local commit [directory] [flags]
 <h4>Options</h4>
 
 ```
-      --allow-empty-message   allow an empty commit message
-      --force                 Commit changes even if remote branch includes uncommitted changes external to the synced path
-  -h, --help                  help for commit
-  -m, --message string        commit message
-      --meta strings          key value pair in the form of key=value
-      --no-progress           Disable progress bar animation for IO operations
-  -p, --parallelism int       Max concurrent operations to perform (default 25)
-      --pre-sign              Use pre-signed URLs when downloading/uploading data (recommended) (default true)
+      --allow-empty-message       allow an empty commit message
+      --force                     Commit changes even if remote branch includes uncommitted changes external to the synced path
+  -h, --help                      help for commit
+      --ignore                    Enable ignore functionality (default: true) (default true)
+      --ignore-file string        Path to custom ignore file
+      --ignore-patterns strings   Additional ignore patterns
+  -m, --message string            commit message
+      --meta strings              key value pair in the form of key=value
+      --no-ignore                 Disable ignore functionality
+      --no-progress               Disable progress bar animation for IO operations
+  -p, --parallelism int           Max concurrent operations to perform (default 25)
+      --pre-sign                  Use pre-signed URLs when downloading/uploading data (recommended) (default true)
 ```
 
 
@@ -2161,8 +2169,13 @@ lakectl local status [directory] [flags]
 <h4>Options</h4>
 
 ```
-  -h, --help    help for status
-  -l, --local   Don't compare against remote changes
+  -h, --help                      help for status
+      --ignore                    Enable ignore functionality (default: true) (default true)
+      --ignore-file string        Path to custom ignore file
+      --ignore-patterns strings   Additional ignore patterns
+  -l, --local                     Don't compare against remote changes
+      --no-ignore                 Disable ignore functionality
+      --show-ignored              Show files that would be ignored
 ```
 
 
