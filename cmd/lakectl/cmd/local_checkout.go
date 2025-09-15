@@ -55,7 +55,8 @@ func localCheckout(cmd *cobra.Command, localPath string, specifiedRef string, co
 
 	syncFlags := getSyncFlags(cmd, client, remote.Repository)
 	currentBase := remote.WithRef(idx.AtHead)
-	diffs := local.Undo(localDiff(cmd.Context(), client, currentBase, idx.LocalPath()))
+	ignoreConfig := getIgnoreConfig(cmd)
+	diffs := local.Undo(localDiffWithIgnore(cmd.Context(), client, currentBase, idx.LocalPath(), ignoreConfig))
 	sigCtx := localHandleSyncInterrupt(cmd.Context(), idx, string(checkoutOperation))
 	syncMgr := local.NewSyncManager(sigCtx, client, getHTTPClient(), buildLocalConfig(syncFlags, cfg))
 	// confirm on local changes
@@ -83,7 +84,7 @@ func localCheckout(cmd *cobra.Command, localPath string, specifiedRef string, co
 				DieErr(err)
 			}
 
-			newDiffs := local.Undo(localDiff(cmd.Context(), client, newBase, idx.LocalPath()))
+			newDiffs := local.Undo(localDiffWithIgnore(cmd.Context(), client, newBase, idx.LocalPath(), ignoreConfig))
 			diffs = diffs.MergeWith(newDiffs, local.MergeStrategyOther)
 			currentBase = newBase
 		}
@@ -121,5 +122,6 @@ func init() {
 	localCheckoutCmd.MarkFlagsMutuallyExclusive("ref", "all")
 	AssignAutoConfirmFlag(localCheckoutCmd.Flags())
 	withSyncFlags(localCheckoutCmd)
+	withIgnoreFlags(localCheckoutCmd)
 	localCmd.AddCommand(localCheckoutCmd)
 }

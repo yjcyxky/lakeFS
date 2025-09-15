@@ -2025,13 +2025,17 @@ lakectl local checkout [directory] [flags]
 <h4>Options</h4>
 
 ```
-      --all               Checkout given source branch or reference for all linked directories
-  -h, --help              help for checkout
-      --no-progress       Disable progress bar animation for IO operations
-  -p, --parallelism int   Max concurrent operations to perform (default 25)
-      --pre-sign          Use pre-signed URLs when downloading/uploading data (recommended) (default true)
-  -r, --ref string        Checkout the given reference
-  -y, --yes               Automatically say yes to all confirmations
+      --all                       Checkout given source branch or reference for all linked directories
+  -h, --help                      help for checkout
+      --ignore                    Enable ignore functionality (default: true) (default true)
+      --ignore-file string        Path to custom ignore file
+      --ignore-patterns strings   Additional ignore patterns
+      --no-ignore                 Disable ignore functionality
+      --no-progress               Disable progress bar animation for IO operations
+  -p, --parallelism int           Max concurrent operations to perform (default 25)
+      --pre-sign                  Use pre-signed URLs when downloading/uploading data (recommended) (default true)
+  -r, --ref string                Checkout the given reference
+  -y, --yes                       Automatically say yes to all confirmations
 ```
 
 
@@ -2149,11 +2153,15 @@ lakectl local pull [directory] [flags]
 <h4>Options</h4>
 
 ```
-      --force             Reset any uncommitted local change
-  -h, --help              help for pull
-      --no-progress       Disable progress bar animation for IO operations
-  -p, --parallelism int   Max concurrent operations to perform (default 25)
-      --pre-sign          Use pre-signed URLs when downloading/uploading data (recommended) (default true)
+      --force                     Reset any uncommitted local change
+  -h, --help                      help for pull
+      --ignore                    Enable ignore functionality (default: true) (default true)
+      --ignore-file string        Path to custom ignore file
+      --ignore-patterns strings   Additional ignore patterns
+      --no-ignore                 Disable ignore functionality
+      --no-progress               Disable progress bar animation for IO operations
+  -p, --parallelism int           Max concurrent operations to perform (default 25)
+      --pre-sign                  Use pre-signed URLs when downloading/uploading data (recommended) (default true)
 ```
 
 

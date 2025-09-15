@@ -35,7 +35,8 @@ var localPullCmd = &cobra.Command{
 
 		currentBase := remote.WithRef(idx.AtHead)
 		// make sure no local changes
-		localChange := localDiff(cmd.Context(), client, currentBase, idx.LocalPath())
+		ignoreConfig := getIgnoreConfig(cmd)
+		localChange := localDiffWithIgnore(cmd.Context(), client, currentBase, idx.LocalPath(), ignoreConfig)
 		if len(localChange) > 0 && !force {
 			DieFmt("there are %d uncommitted changes. Either commit them first or use --force to revert local changes",
 				len(localChange))
@@ -91,5 +92,6 @@ var localPullCmd = &cobra.Command{
 func init() {
 	withForceFlag(localPullCmd, "Reset any uncommitted local change")
 	withSyncFlags(localPullCmd)
+	withIgnoreFlags(localPullCmd)
 	localCmd.AddCommand(localPullCmd)
 }
